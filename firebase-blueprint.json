@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "Branch": {
+      "title": "Branch",
+      "description": "Represents a coaching center branch.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the branch" },
+        "location": { "type": "string", "description": "Physical location" },
+        "code": { "type": "string", "description": "Unique branch code" }
+      },
+      "required": ["name", "code"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user with role and branch assignment.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["super_admin", "branch_admin", "receptionist", "counsellor", "admission_manager", "marksheet_dept", "social_media"] },
+        "branchId": { "type": "string", "description": "ID of the branch this user belongs to (null for super_admin)" },
+        "name": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record in the system.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "description": "Auto-generated unique ID" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "class": { "type": "string" },
+        "courseInterest": { "type": "string" },
+        "branchId": { "type": "string" },
+        "leadSource": { "type": "string" },
+        "status": { "type": "string", "enum": ["registered", "counselling", "admission_pending", "admitted", "passed", "marksheet_issued", "review_completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "assignedCounsellorId": { "type": "string" }
+      },
+      "required": ["name", "phone", "branchId", "status"]
+    },
+    "CounsellingLog": {
+      "title": "Counselling Log",
+      "description": "Details of the counselling session.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "counsellorId": { "type": "string" },
+        "notes": { "type": "string" },
+        "interestLevel": { "type": "string", "enum": ["low", "medium", "high"] },
+        "courseSuggested": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "counsellorId"]
+    },
+    "Admission": {
+      "title": "Admission",
+      "description": "Admission and payment details.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "documents": { "type": "array", "items": { "type": "string" }, "description": "URLs of uploaded documents" },
+        "paymentAmount": { "type": "number" },
+        "receiptNo": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "paymentAmount"]
+    },
+    "Review": {
+      "title": "Social Media Review",
+      "description": "Social media review record.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "videoReviewTaken": { "type": "boolean" },
+        "remarks": { "type": "string" },
+        "reasonIfNotTaken": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "videoReviewTaken"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time notifications for roles.",
+      "type": "object",
+      "properties": {
+        "targetRole": { "type": "string" },
+        "targetBranchId": { "type": "string" },
+        "message": { "type": "string" },
+        "studentId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetRole", "message"]
+    }
+  },
+  "firestore": {
+    "/branches/{branchId}": { "schema": "Branch", "description": "Branches collection" },
+    "/users/{userId}": { "schema": "User", "description": "Users collection" },
+    "/students/{studentId}": { "schema": "Student", "description": "Students collection" },
+    "/counselling_logs/{logId}": { "schema": "CounsellingLog", "description": "Counselling logs" },
+    "/admissions/{admissionId}": { "schema": "Admission", "description": "Admission records" },
+    "/reviews/{reviewId}": { "schema": "Review", "description": "Social media reviews" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "System notifications" }
+  }
+}

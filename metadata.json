@@ -1,0 +1,9 @@
+{
+  "name": "EduFlow Pro",
+  "description": "A comprehensive Coaching Center Management System with multi-branch support, role-based workflow automation, and real-time analytics.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: branches
+    // Fields: name (string), location (string), code (string)
+    //
+    // Collection: users
+    // Fields: email (string), role (string), branchId (string), name (string)
+    //
+    // Collection: students
+    // Fields: studentId (string), name (string), phone (string), address (string), 
+    //         class (string), courseInterest (string), branchId (string), 
+    //         leadSource (string), status (string), createdAt (timestamp), 
+    //         assignedCounsellorId (string)
+    //
+    // Collection: counselling_logs
+    // Fields: studentId (string), counsellorId (string), notes (string), 
+    //         interestLevel (string), courseSuggested (string), timestamp (timestamp)
+    //
+    // Collection: admissions
+    // Fields: studentId (string), documents (list), paymentAmount (number), 
+    //         receiptNo (string), timestamp (timestamp)
+    //
+    // Collection: reviews
+    // Fields: studentId (string), videoReviewTaken (bool), remarks (string), 
+    //         reasonIfNotTaken (string), timestamp (timestamp)
+    //
+    // Collection: notifications
+    // Fields: targetRole (string), targetBranchId (string), message (string), 
+    //         studentId (string), read (bool), timestamp (timestamp)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSuperAdminEmail() {
+      return isAuthenticated() && 
+             request.auth.token.email == "arunkumarwebix88@gmail.com" && 
+             request.auth.token.email_verified == true;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isSuperAdminEmail() || (userExists() && getUserData().role == 'super_admin');
+    }
+
+    function isBranchAdmin(branchId) {
+      return userExists() && getUserData().role == 'branch_admin' && getUserData().branchId == branchId;
+    }
+
+    function hasRole(role) {
+      return userExists() && getUserData().role == role;
+    }
+
+    function isSameBranch(branchId) {
+      return isAdmin() || (userExists() && getUserData().branchId == branchId);
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['name', 'phone', 'branchId', 'status']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.branchId is string &&
+             data.status in ['registered', 'counselling', 'admission_pending', 'admitted', 'passed', 'marksheet_issued', 'review_completed'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /branches/{branchId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin() || (userExists() && getUserData().role == 'branch_admin' && getUserData().branchId == resource.data.branchId));
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update: if isAdmin() || (request.auth.uid == userId && request.resource.data.role == resource.data.role);
+    }
+
+    match /students/{studentId} {
+      allow read: if isAuthenticated() && isSameBranch(resource.data.branchId);
+      allow create: if isAuthenticated() && (hasRole('receptionist') || isAdmin()) && isValidStudent(request.resource.data);
+      allow update: if isAuthenticated() && isSameBranch(resource.data.branchId) && isValidStudent(request.resource.data);
+    }
+
+    match /counselling_logs/{logId} {
+      allow read: if isAuthenticated() && isSameBranch(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.branchId);
+      allow create: if isAuthenticated() && (hasRole('counsellor') || isAdmin());
+    }
+
+    match /admissions/{admissionId} {
+      allow read: if isAuthenticated() && isSameBranch(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.branchId);
+      allow create: if isAuthenticated() && (hasRole('admission_manager') || isAdmin());
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated() && isSameBranch(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.branchId);
+      allow create: if isAuthenticated() && (hasRole('social_media') || isAdmin());
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (isAdmin() || (userExists() && getUserData().role == resource.data.targetRole && 
+                    (resource.data.targetBranchId == null || getUserData().branchId == resource.data.targetBranchId)));
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (isAdmin() || (userExists() && getUserData().role == resource.data.targetRole));
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
