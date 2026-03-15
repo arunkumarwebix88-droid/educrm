@@ -24,9 +24,9 @@ export const createNotification = async (
 ) => {
   await addDoc(collection(db, 'notifications'), {
     targetRole,
-    targetBranchId: branchId || null,
+    targetBranchId: branchId || '',
     message,
-    studentId: studentId || null,
+    studentId: studentId || '',
     read: false,
     timestamp: serverTimestamp(),
   });
@@ -42,11 +42,12 @@ export const registerStudent = async (studentData: Omit<Student, 'id' | 'student
     createdAt: serverTimestamp(),
   });
 
-  // Automation: WhatsApp
-  await sendWhatsApp(studentData.phone, `Welcome ${studentData.name} to EduFlow Pro! Your ID is ${studentId}. A counsellor will contact you soon.`);
+  // Automation: WhatsApp (Non-blocking)
+  sendWhatsApp(studentData.phone, `Welcome ${studentData.name} to EduFlow Pro! Your ID is ${studentId}. A counsellor will contact you soon.`).catch(console.error);
 
-  // Automation: Notification
-  await createNotification('counsellor', `New student registered: ${studentData.name}`, studentData.branchId, docRef.id);
+  // Automation: Notification (Non-blocking)
+  createNotification('counsellor', `New student registered: ${studentData.name}`, studentData.branchId, docRef.id).catch(console.error);
+  createNotification('branch_admin', `New student registered: ${studentData.name}`, studentData.branchId, docRef.id).catch(console.error);
 
   return docRef.id;
 };

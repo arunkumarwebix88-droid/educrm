@@ -21,6 +21,7 @@ export interface Branch {
   name: string;
   location: string;
   code: string;
+  phone?: string;
 }
 
 export interface UserProfile {
@@ -44,6 +45,9 @@ export interface Student {
   status: StudentStatus;
   createdAt: any;
   assignedCounsellorId?: string;
+  assignedCounsellorName?: string;
+  totalFees?: number;
+  paidAmount?: number;
 }
 
 export interface CounsellingLog {
@@ -59,10 +63,13 @@ export interface CounsellingLog {
 export interface AdmissionRecord {
   id: string;
   studentId: string;
-  documents: string[];
   paymentAmount: number;
+  totalFees: number;
+  balance: number;
   receiptNo: string;
+  paymentMethod: string;
   timestamp: any;
+  documents?: string[];
 }
 
 export interface ReviewRecord {
@@ -82,4 +89,11 @@ export interface Notification {
   studentId?: string;
   read: boolean;
   timestamp: any;
+}
+
+export interface BrandSettings {
+  name: string;
+  address: string;
+  phone: string;
+  logoUrl: string;
 }

@@ -6,15 +6,23 @@ import { useAuth } from '../components/AuthGuard';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, TrendingUp, Building2, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { FlowMonitor } from '../components/FlowMonitor';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const [students, setStudents] = useState<Student[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [branch, setBranch] = useState<Branch | null>(null);
 
   useEffect(() => {
     const unsubBranches = onSnapshot(collection(db, 'branches'), (snapshot) => {
-      setBranches(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch)));
+      const allBranches = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Branch));
+      setBranches(allBranches);
+      
+      if (user?.branchId) {
+        const currentBranch = allBranches.find(b => b.id === user.branchId);
+        if (currentBranch) setBranch(currentBranch);
+      }
     }, (error) => {
       handleFirestoreError(error, OperationType.LIST, 'branches');
     });
@@ -60,6 +68,19 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-8">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-stone-900">
+          {user?.role === 'super_admin' ? 'Global Dashboard' : `${branch?.name || 'Branch'} Dashboard`}
+        </h2>
+        {user?.role !== 'super_admin' && (
+          <span className="px-4 py-1.5 bg-emerald-50 text-emerald-700 rounded-full text-sm font-bold border border-emerald-100">
+            {user?.role.replace('_', ' ')}
+          </span>
+        )}
+      </div>
+
+      <FlowMonitor students={students} />
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm">
@@ -110,7 +131,7 @@ export const Dashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Pipeline Chart */}
-        <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-sm">
+        <div className={`bg-white p-8 rounded-3xl border border-stone-200 shadow-sm ${user?.role === 'super_admin' ? '' : 'lg:col-span-2'}`}>
           <h3 className="text-lg font-bold text-stone-900 mb-8">Student Pipeline Distribution</h3>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
@@ -132,7 +153,7 @@ export const Dashboard: React.FC = () => {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="grid grid-cols-2 gap-4 mt-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
             {pieData.map((entry, index) => (
               <div key={entry.name} className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }}></div>
@@ -142,24 +163,26 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Branch Performance */}
-        <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-sm">
-          <h3 className="text-lg font-bold text-stone-900 mb-8">Branch Performance</h3>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={branchData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                />
-                <Bar dataKey="students" fill="#10b981" radius={[8, 8, 0, 0]} barSize={40} />
-              </BarChart>
-            </ResponsiveContainer>
+        {/* Branch Performance - Only for Super Admin */}
+        {user?.role === 'super_admin' && (
+          <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-sm">
+            <h3 className="text-lg font-bold text-stone-900 mb-8">Branch Performance</h3>
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={branchData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
+                  <Tooltip 
+                    cursor={{ fill: '#f8fafc' }}
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Bar dataKey="students" fill="#10b981" radius={[8, 8, 0, 0]} barSize={40} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

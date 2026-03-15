@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { db } from '../firebase';
 import { collection, onSnapshot, query, where, addDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStudentStatus } from '../services/api';
 import { Student } from '../types';
 import { useAuth } from '../components/AuthGuard';
-import { Share2, Video, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Share2, Video, MessageSquare, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 
 export const SocialMedia: React.FC = () => {
   const { user } = useAuth();
@@ -96,9 +97,18 @@ export const SocialMedia: React.FC = () => {
       <div className="lg:col-span-2">
         {selectedStudent ? (
           <div className="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
-            <div className="p-8 bg-stone-50 border-b border-stone-200">
-              <h2 className="text-2xl font-bold text-stone-900">Social Media Review</h2>
-              <p className="text-stone-500">Student: <span className="text-emerald-600 font-semibold">{selectedStudent.name}</span></p>
+            <div className="p-8 bg-stone-50 border-b border-stone-200 flex justify-between items-center">
+              <div>
+                <h2 className="text-2xl font-bold text-stone-900">Social Media Review</h2>
+                <p className="text-stone-500">Student: <span className="text-emerald-600 font-semibold">{selectedStudent.name}</span></p>
+              </div>
+              <Link 
+                to={`/student/${selectedStudent.id}`}
+                className="flex items-center gap-2 text-sm font-bold text-stone-500 hover:text-emerald-600 transition-colors bg-white px-4 py-2 rounded-xl border border-stone-200 shadow-sm"
+              >
+                View Full Profile
+                <ExternalLink className="w-4 h-4" />
+              </Link>
             </div>
             <form onSubmit={handleSubmit} className="p-8 space-y-8">
               <div className="space-y-4">

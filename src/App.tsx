@@ -14,6 +14,8 @@ import { Marksheet } from './pages/Marksheet';
 import { SocialMedia } from './pages/SocialMedia';
 import { Branches } from './pages/Branches';
 import { Settings } from './pages/Settings';
+import { StudentDetails } from './pages/StudentDetails';
+import { Reports } from './pages/Reports';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -27,6 +29,13 @@ export default function App() {
             <AuthGuard>
               <Layout>
                 <Dashboard />
+              </Layout>
+            </AuthGuard>
+          } />
+          <Route path="/student/:id" element={
+            <AuthGuard>
+              <Layout>
+                <StudentDetails />
               </Layout>
             </AuthGuard>
           } />
@@ -76,6 +85,13 @@ export default function App() {
             <AuthGuard allowedRoles={['super_admin', 'branch_admin']}>
               <Layout>
                 <Settings />
+              </Layout>
+            </AuthGuard>
+          } />
+          <Route path="/reports" element={
+            <AuthGuard allowedRoles={['super_admin', 'branch_admin']}>
+              <Layout>
+                <Reports />
               </Layout>
             </AuthGuard>
           } />

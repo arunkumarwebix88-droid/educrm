@@ -4,7 +4,7 @@ import { useAuth } from './AuthGuard';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { db } from '../firebase';
 import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc } from 'firebase/firestore';
-import { Notification } from '../types';
+import { Notification, BrandSettings } from '../types';
 import { 
   LayoutDashboard, 
   UserPlus, 
@@ -16,6 +16,7 @@ import {
   LogOut,
   Bell,
   Building2,
+  BarChart3,
   X
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
@@ -32,6 +33,7 @@ const navItems = [
   { name: 'Admission', path: '/admission', icon: CreditCard, roles: ['super_admin', 'branch_admin', 'admission_manager'] },
   { name: 'Marksheet', path: '/marksheet', icon: FileCheck, roles: ['super_admin', 'branch_admin', 'marksheet_dept'] },
   { name: 'Social Media', path: '/social-media', icon: Share2, roles: ['super_admin', 'branch_admin', 'social_media'] },
+  { name: 'Reports', path: '/reports', icon: BarChart3, roles: ['super_admin', 'branch_admin'] },
   { name: 'Branches', path: '/branches', icon: Building2, roles: ['super_admin'] },
   { name: 'Settings', path: '/settings', icon: Settings, roles: ['super_admin', 'branch_admin'] },
 ];
@@ -41,6 +43,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const location = useLocation();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [brandSettings, setBrandSettings] = useState<BrandSettings>({
+    name: 'EduFlow Pro',
+    address: '',
+    phone: '',
+    logoUrl: ''
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -48,7 +56,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     const q = user.role === 'super_admin'
       ? query(
           collection(db, 'notifications'),
-          where('targetRole', '==', user.role),
           orderBy('timestamp', 'desc'),
           limit(10)
         )
@@ -71,7 +78,16 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       handleFirestoreError(error, OperationType.LIST, 'notifications');
     });
 
-    return () => unsub();
+    const unsubBrand = onSnapshot(doc(db, 'settings', 'brand'), (docSnap) => {
+      if (docSnap.exists()) {
+        setBrandSettings(docSnap.data() as BrandSettings);
+      }
+    });
+
+    return () => {
+      unsub();
+      unsubBrand();
+    };
   }, [user]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
@@ -91,8 +107,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-stone-200 flex flex-col">
         <div className="p-6">
-          <h1 className="text-2xl font-bold text-emerald-600 tracking-tight">EduFlow Pro</h1>
-          <p className="text-xs text-stone-400 font-medium uppercase tracking-widest mt-1">Management System</p>
+          <div className="flex items-center gap-3 mb-1">
+            {brandSettings.logoUrl ? (
+              <img src={brandSettings.logoUrl} alt="Logo" className="w-8 h-8 object-contain" referrerPolicy="no-referrer" />
+            ) : (
+              <div className="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-emerald-600" />
+              </div>
+            )}
+            <h1 className="text-2xl font-bold text-emerald-600 tracking-tight truncate">{brandSettings.name}</h1>
+          </div>
+          <p className="text-xs text-stone-400 font-medium uppercase tracking-widest">Management System</p>
         </div>
 
         <nav className="flex-1 px-4 space-y-1 overflow-y-auto">

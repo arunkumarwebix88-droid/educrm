@@ -15,15 +15,16 @@ service cloud.firestore {
     // Fields: studentId (string), name (string), phone (string), address (string), 
     //         class (string), courseInterest (string), branchId (string), 
     //         leadSource (string), status (string), createdAt (timestamp), 
-    //         assignedCounsellorId (string)
+    //         assignedCounsellorId (string), totalFees (number), paidAmount (number)
     //
     // Collection: counselling_logs
     // Fields: studentId (string), counsellorId (string), notes (string), 
     //         interestLevel (string), courseSuggested (string), timestamp (timestamp)
     //
     // Collection: admissions
-    // Fields: studentId (string), documents (list), paymentAmount (number), 
-    //         receiptNo (string), timestamp (timestamp)
+    // Fields: studentId (string), paymentAmount (number), totalFees (number),
+    //         balance (number), receiptNo (string), paymentMethod (string), 
+    //         timestamp (timestamp), documents (list, optional)
     //
     // Collection: reviews
     // Fields: studentId (string), videoReviewTaken (bool), remarks (string), 
@@ -78,7 +79,9 @@ service cloud.firestore {
              data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
              data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
              data.branchId is string &&
-             data.status in ['registered', 'counselling', 'admission_pending', 'admitted', 'passed', 'marksheet_issued', 'review_completed'];
+             data.status in ['registered', 'counselling', 'admission_pending', 'admitted', 'passed', 'marksheet_issued', 'review_completed'] &&
+             (!('totalFees' in data) || data.totalFees is number) &&
+             (!('paidAmount' in data) || data.paidAmount is number);
     }
 
     // ===============================================================
@@ -109,7 +112,11 @@ service cloud.firestore {
 
     match /admissions/{admissionId} {
       allow read: if isAuthenticated() && isSameBranch(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data.branchId);
-      allow create: if isAuthenticated() && (hasRole('admission_manager') || isAdmin());
+      allow create: if isAuthenticated() && (hasRole('admission_manager') || isAdmin()) && 
+                    request.resource.data.keys().hasAll(['studentId', 'paymentAmount', 'totalFees', 'balance', 'receiptNo', 'paymentMethod']) &&
+                    request.resource.data.paymentAmount is number &&
+                    request.resource.data.totalFees is number &&
+                    request.resource.data.balance is number;
     }
 
     match /reviews/{reviewId} {
@@ -119,7 +126,7 @@ service cloud.firestore {
 
     match /notifications/{notificationId} {
       allow read: if isAuthenticated() && (isAdmin() || (userExists() && getUserData().role == resource.data.targetRole && 
-                    (resource.data.targetBranchId == null || getUserData().branchId == resource.data.targetBranchId)));
+                    (resource.data.targetBranchId == '' || resource.data.targetBranchId == null || getUserData().branchId == resource.data.targetBranchId)));
       allow create: if isAuthenticated();
       allow update: if isAuthenticated() && (isAdmin() || (userExists() && getUserData().role == resource.data.targetRole));
     }

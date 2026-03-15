@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { db } from '../firebase';
 import { collection, onSnapshot, query, where, orderBy } from 'firebase/firestore';
 import { registerStudent } from '../services/api';
 import { Branch, Student } from '../types';
 import { useAuth } from '../components/AuthGuard';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
-import { Search, Plus, User, Phone, MapPin, GraduationCap, BookOpen, Share2, Building2 } from 'lucide-react';
+import { Search, Plus, User, Phone, MapPin, GraduationCap, BookOpen, Share2, Building2, ExternalLink, MessageSquare } from 'lucide-react';
 import { format } from 'date-fns';
+import { sendWhatsAppMessage, getProcessMessage } from '../services/whatsappService';
 
 export const Reception: React.FC = () => {
   const { user } = useAuth();
@@ -22,9 +24,15 @@ export const Reception: React.FC = () => {
     address: '',
     class: '',
     courseInterest: '',
-    branchId: user?.branchId || '',
+    branchId: '',
     leadSource: 'Walk-in'
   });
+
+  useEffect(() => {
+    if (user?.branchId) {
+      setFormData(prev => ({ ...prev, branchId: user.branchId || '' }));
+    }
+  }, [user]);
 
   useEffect(() => {
     const unsubBranches = onSnapshot(collection(db, 'branches'), (snapshot) => {
@@ -58,6 +66,12 @@ export const Reception: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      if (!formData.branchId && user?.role !== 'super_admin') {
+        throw new Error('Branch ID is missing. Please contact administrator.');
+      }
+      if (formData.phone.length < 10 || formData.phone.length > 15) {
+        throw new Error('Phone number must be between 10 and 15 digits.');
+      }
       await registerStudent(formData);
       setShowModal(false);
       setFormData({
@@ -69,8 +83,10 @@ export const Reception: React.FC = () => {
         branchId: user?.branchId || '',
         leadSource: 'Walk-in'
       });
-    } catch (error) {
+      alert('Registration Successful!');
+    } catch (error: any) {
       console.error(error);
+      alert('Registration Failed: ' + (error.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }
@@ -114,13 +130,22 @@ export const Reception: React.FC = () => {
               <th className="px-6 py-4 text-xs font-bold text-stone-500 uppercase tracking-wider">Class/Course</th>
               <th className="px-6 py-4 text-xs font-bold text-stone-500 uppercase tracking-wider">Status</th>
               <th className="px-6 py-4 text-xs font-bold text-stone-500 uppercase tracking-wider">Date</th>
+              <th className="px-6 py-4 text-xs font-bold text-stone-500 uppercase tracking-wider text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
             {filteredStudents.map((student) => (
-              <tr key={student.id} className="hover:bg-stone-50 transition-colors">
+              <tr key={student.id} className="hover:bg-stone-50 transition-colors group">
                 <td className="px-6 py-4 font-mono text-sm text-emerald-600 font-semibold">{student.studentId}</td>
-                <td className="px-6 py-4 font-medium text-stone-900">{student.name}</td>
+                <td className="px-6 py-4">
+                  <Link 
+                    to={`/student/${student.id}`}
+                    className="flex items-center gap-2 font-medium text-stone-900 hover:text-emerald-600 transition-colors"
+                  >
+                    {student.name}
+                    <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </Link>
+                </td>
                 <td className="px-6 py-4 text-stone-600">{student.phone}</td>
                 <td className="px-6 py-4">
                   <div className="text-sm text-stone-900">{student.class}</div>
@@ -133,6 +158,15 @@ export const Reception: React.FC = () => {
                 </td>
                 <td className="px-6 py-4 text-sm text-stone-500">
                   {student.createdAt ? format(student.createdAt.toDate(), 'MMM dd, yyyy') : '...'}
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <button 
+                    onClick={() => sendWhatsAppMessage(student.phone, getProcessMessage(student.name, 'Counselling Session'))}
+                    className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                    title="Send WhatsApp Notification"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
                 </td>
               </tr>
             ))}
